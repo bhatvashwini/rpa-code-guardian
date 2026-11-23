@@ -4,7 +4,7 @@ __pycache__/
 .env
 reports/
 .mcp.json
-claudeprojectpractice.py
-pythonpractice2.py
+*practice*.py
 /user.json
 *.log
+CLAUDE.local.md
