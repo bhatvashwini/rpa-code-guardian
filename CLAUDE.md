@@ -16,5 +16,5 @@ A practice repo for RPA-style bots in plain Python 3.14 (standard library only).
 - Build file paths from the script's own folder (`os.path.dirname(os.path.abspath(__file__))`), not from the current working directory.
 - Put a short plain-language comment above every function, in the style of `login_bot/login.py`.
 - Use only basic Python: functions, if/else, try/except, json, logging. No classes.
-- Use logging, never print, for anything the bot does. INFO for normal steps.
+- Use logging, never print, for every bot step. INFO for normal steps. The only exception is one final print telling the user where the log file is.
 - Never hardcode passwords or keys. Secrets go in a .env file, which is never committed.
