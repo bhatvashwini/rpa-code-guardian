@@ -72,7 +72,27 @@ def run_login(name):
         logging.warning(f"Business exception: user '{name}' was not found")
 
 
+# Writes every user and their login count to the log, one line per user.
+# Returns the users dictionary, or an empty one if user.json is missing.
+def list_users():
+    logging.info("Listing all users and their login counts")
+
+    try:
+        users = load_users()
+    except FileNotFoundError:
+        # System exception: something is wrong with the bot's setup.
+        logging.error("System exception: user.json file is missing")
+        return {}
+
+    for name, count in users.items():
+        logging.info(f"User '{name}' has logged in {count} time(s)")
+
+    logging.info(f"Found {len(users)} user(s) in total")
+    return users
+
+
 if __name__ == "__main__":
+    list_users()            # show everyone before any logins happen
     run_login("  Alice  ")  # first-time user (count 0); extra spaces get removed
     run_login("Bob")        # returning user
     run_login("Zara")       # user that doesn't exist
