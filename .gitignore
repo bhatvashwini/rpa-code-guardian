@@ -6,5 +6,5 @@ reports/
 .mcp.json
 claudeprojectpractice.py
 pythonpractice2.py
-user.json
+/user.json
 *.log
