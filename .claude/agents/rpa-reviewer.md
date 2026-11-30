@@ -1,4 +1,4 @@
-!---
+---
 name: rpa-reviewer
 description: Read-only RPA code reviewer. Use when asked to review, audit or check bot code, especially before a commit.
 tools: Read, Grep, Glob
