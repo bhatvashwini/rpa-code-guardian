@@ -63,9 +63,11 @@ def run_login(name):
         save_users(users)
         logging.info(f"Login count for '{name}' is now {users[name]}")
 
-    except (FileNotFoundError, json.JSONDecodeError):
-        # System exception: user.json is missing or broken, so the bot's setup is wrong.
-        logging.error("System exception: user.json is missing or unreadable")
+    except (OSError, json.JSONDecodeError):
+        # System exception: user.json could not be opened, read or saved (missing,
+        # no permission, locked, disk problem) or its contents are broken JSON.
+        # Either way the bot's setup is wrong, not the user's data.
+        logging.error("System exception: user.json could not be read or saved")
 
     except KeyError:
         # Business exception: the data is fine, but this user doesn't exist.
@@ -73,14 +75,16 @@ def run_login(name):
 
 
 # Writes every user and their login count to the log, one line per user.
-# Returns the users dictionary, or an empty one if user.json is missing or broken.
+# Returns the users dictionary, or an empty one if user.json can't be opened or is broken.
 def list_users():
     logging.info("Listing all users and their login counts")
 
     try:
         users = load_users()
-    except (FileNotFoundError, json.JSONDecodeError):
-        # System exception: user.json is missing or broken, so the bot's setup is wrong.
+    except (OSError, json.JSONDecodeError):
+        # System exception: user.json could not be opened or read (missing,
+        # no permission, locked, disk problem) or its contents are broken JSON.
+        # Either way the bot's setup is wrong, not the user's data.
         logging.error("System exception: user.json is missing or unreadable")
         return {}
 

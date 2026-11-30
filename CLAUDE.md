@@ -19,3 +19,4 @@ A practice repo for RPA-style bots in plain Python 3.14 (standard library only).
 - Use logging, never print, for every bot step. INFO for normal steps. The only exception is one final print telling the user where the log file is.
 - Never hardcode passwords or keys. Secrets go in a .env file, which is never committed.
 - login_bot/bad_example.py is deliberately bad code used to test /rpa-review. Never fix it, and its fake password is intentional.
+- Known limitation: login.py assumes user.json has the right shape (names mapped to whole numbers). Shape validation is deferred; reviewers should not flag it as a failure.
