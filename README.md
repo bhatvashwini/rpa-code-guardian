@@ -62,9 +62,18 @@ Use the rpa-reviewer subagent to review login_bot/bad_example.py
 
 ```
 python review_all.py
+python review_all.py <folder>
 ```
 
-It writes a timestamped report to `reports/` and a run log to `reports/review_all.log`. The exit code is 0 if every file passes and 1 otherwise. Because `bad_example.py` is meant to fail, a full run currently exits with 1.
+With no folder named, it reviews `login_bot`. A folder name is read relative to the repo folder, so the command works from any directory. It writes a timestamped report to `reports/` and a run log to `reports/review_all.log`.
+
+The exit code tells a scheduler or CI pipeline what happened:
+
+- **0**: every file passed.
+- **1**: at least one file needs attention.
+- **2**: the run is invalid. Either nothing was reviewed, because the folder is missing, can't be read or has no `.py` files (the report says NO FILES REVIEWED), or at least one file's review could not run, for example because `claude` is not installed or timed out (that file's verdict is NOT RUN, and the per-file report is still written). Code 2 wins over code 1, because a run that didn't check everything can't be trusted.
+
+Because `bad_example.py` is meant to fail, a full run currently exits with 1.
 
 ## Results
 
