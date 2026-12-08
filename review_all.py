@@ -39,14 +39,17 @@ else:
     BOT_FOLDER_NAME = "login_bot"
 BOT_FOLDER = os.path.join(FOLDER, BOT_FOLDER_NAME)
 
-# Make sure the reports folder exists before anything is written to it.
-os.makedirs(REPORTS_FOLDER, exist_ok=True)
 
-logging.basicConfig(
-    filename=LOG_PATH,
-    level=logging.INFO,
-    format="%(asctime)s - %(levelname)s - %(message)s",
-)
+# Creates the reports folder if needed and sends log messages to review_all.log.
+# It runs at the start of main, not on import, so importing this file (for
+# example in tests) creates no folders and opens no log file.
+def setup_logging():
+    os.makedirs(REPORTS_FOLDER, exist_ok=True)
+    logging.basicConfig(
+        filename=LOG_PATH,
+        level=logging.INFO,
+        format="%(asctime)s - %(levelname)s - %(message)s",
+    )
 
 
 # Returns the names of all Python files in the bot folder, sorted A-Z.
@@ -173,6 +176,8 @@ def write_report(results):
     stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M")
     report_path = os.path.join(REPORTS_FOLDER, f"review_{stamp}.md")
 
+    # Make sure the reports folder exists before the report is written to it.
+    os.makedirs(REPORTS_FOLDER, exist_ok=True)
     with open(report_path, "w", encoding="utf-8") as report_file:
         report_file.write(f"# RPA Code Guardian review: {stamp}\n\n")
         if not results:
@@ -215,6 +220,7 @@ def finish(results, exit_code):
 # Reviews every bot file and saves the report. Exits with code 0 if all files
 # pass, 1 if any file needs attention, and 2 if the run is invalid.
 def main():
+    setup_logging()
     logging.info("Review run started")
     logging.info(f"Reviewing folder {BOT_FOLDER}")
 

@@ -1,0 +1,104 @@
+{
+  "duration_api_ms": 16275,
+  "stop_reason": "tool_use",
+  "total_cost_usd": 0.5427374,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 62077,
+    "cache_read_input_tokens": 58527,
+    "output_tokens": 1720,
+    "output_tokens_details": {
+      "thinking_tokens": 456
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 62077,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 1501,
+        "cache_read_input_tokens": 58527,
+        "cache_creation_input_tokens": 3550,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 3550
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 1720,
+      "cacheReadInputTokens": 58527,
+      "cacheCreationInputTokens": 62077,
+      "webSearchRequests": 0,
+      "costUSD": 0.5427374,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 456,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 62077,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "{\"verdict\":\"PASS\",\"issue_count\":0,\"report\":\"login_bot/login.py passes all 7 rpa-review checks. 1) No hardcoded secrets. 2) logging is used for every step; the only print is the allowed final log-location message (line 103). 3) System exceptions log at ERROR (lines 70, 88); the unknown-user business exception logs at WARNING (line 74). 4) No bare except; every handler names its exceptions and is labelled system or business. 5) Both file opens use `with` (lines 24, 30). 6) Paths are built from the script's folder via FOLDER (lines 10-12). 7) All 6 functions have a comment above them. Not counted as issues: the user.json shape limitation (deferred per CLAUDE.md), user.json being read twice in run_login (inefficient, not a rule break), and the ERROR lines not including the error details (optional improvement). No files were modified. Verdict: PASS (0 issues).\"}",
+  "structured_output": {
+    "verdict": "PASS",
+    "issue_count": 0,
+    "report": "login_bot/login.py passes all 7 rpa-review checks. 1) No hardcoded secrets. 2) logging is used for every step; the only print is the allowed final log-location message (line 103). 3) System exceptions log at ERROR (lines 70, 88); the unknown-user business exception logs at WARNING (line 74). 4) No bare except; every handler names its exceptions and is labelled system or business. 5) Both file opens use `with` (lines 24, 30). 6) Paths are built from the script's folder via FOLDER (lines 10-12). 7) All 6 functions have a comment above them. Not counted as issues: the user.json shape limitation (deferred per CLAUDE.md), user.json being read twice in run_login (inefficient, not a rule break), and the ERROR lines not including the error details (optional improvement). No files were modified. Verdict: PASS (0 issues)."
+  },
+  "ttft_ms": 1689,
+  "type": "result",
+  "duration_ms": 16735,
+  "ttft_stream_ms": 1264,
+  "time_to_request_ms": 367,
+  "first_content_frame_ms": 1264,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

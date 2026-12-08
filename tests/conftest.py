@@ -14,8 +14,8 @@ BOT_FOLDER = os.path.join(REPO_FOLDER, "login_bot")
 sys.path.insert(0, REPO_FOLDER)
 sys.path.insert(0, BOT_FOLDER)
 
-# login.py and review_all.py call logging.basicConfig(filename=...) when they are
-# imported, which would open the real log files. basicConfig does nothing if
+# login.py calls logging.basicConfig(filename=...) when it is imported, which
+# would open the real bot.log. (review_all.py only sets up logging inside main.) basicConfig does nothing if
 # logging already has a handler, so add one that throws messages away. Tests
 # still see every message through pytest's caplog.
 logging.getLogger().addHandler(logging.NullHandler())
