@@ -7,8 +7,10 @@
 #   0 = all files passed
 #   1 = at least one file needs attention
 #   2 = run invalid: nothing was reviewed (the folder is missing, unreadable
-#       or has no .py files), or at least one review could not run
+#       or has no .py files), or at least one review could not run or
+#       returned output that can't be trusted
 import datetime
+import json
 import logging
 import os
 import subprocess
@@ -18,6 +20,17 @@ import sys
 FOLDER = os.path.dirname(os.path.abspath(__file__))
 REPORTS_FOLDER = os.path.join(FOLDER, "reports")
 LOG_PATH = os.path.join(REPORTS_FOLDER, "review_all.log")
+
+# The shape Claude must return: a verdict, an issue count and the report text.
+REVIEW_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "verdict": {"type": "string", "enum": ["PASS", "FAIL"]},
+        "issue_count": {"type": "integer", "minimum": 0},
+        "report": {"type": "string"},
+    },
+    "required": ["verdict", "issue_count", "report"],
+}
 
 # The folder to review comes from the command line, or defaults to login_bot.
 if len(sys.argv) > 1:
@@ -52,15 +65,21 @@ def find_bot_files():
     return files
 
 
-# Runs one headless review with "claude -p" and returns the report text.
+# Runs one headless review with "claude -p" and returns Claude's raw JSON output.
 # Returns None if the review could not run (a system exception).
 def review_file(file_name):
     prompt = (
         f"Review {BOT_FOLDER_NAME}/{file_name} using the checklist and report format "
         "in .claude/skills/rpa-review/SKILL.md. Do not edit any files. "
-        "Return only the report."
+        "Put the full report in the report field, the number of issues found in "
+        "issue_count, and PASS or FAIL in verdict."
     )
-    command = ["claude", "-p", prompt, "--allowedTools", "Read,Grep,Glob"]
+    command = [
+        "claude", "-p", prompt,
+        "--allowedTools", "Read,Grep,Glob",
+        "--output-format", "json",
+        "--json-schema", json.dumps(REVIEW_SCHEMA),
+    ]
 
     try:
         result = subprocess.run(
@@ -85,15 +104,67 @@ def review_file(file_name):
     return result.stdout
 
 
-# Works out the verdict from the report text: PASS, FAIL, UNKNOWN or NOT RUN.
-def get_verdict(report):
-    if report is None:
-        return "NOT RUN"
-    if "FAIL" in report:
-        return "FAIL"
-    if "PASS" in report:
-        return "PASS"
-    return "UNKNOWN"
+# Reads Claude's raw JSON output and returns (verdict, issue_count, report).
+# Returns None if the output can't be trusted (a system exception). It never
+# calls claude, so it can be tested with sample text.
+def parse_review(output_text):
+    try:
+        data = json.loads(output_text)
+    except (json.JSONDecodeError, TypeError) as error:
+        logging.error(f"System exception: review output is not valid JSON: {error}")
+        return None
+
+    if not isinstance(data, dict):
+        logging.error("System exception: review output is not a JSON object")
+        return None
+
+    # Log the cost first, so failed reviews are counted too.
+    cost = data.get("total_cost_usd")
+    if isinstance(cost, (int, float)) and not isinstance(cost, bool):
+        logging.info(f"Review cost: ${cost:.4f} USD")
+    else:
+        logging.info("Review cost: not reported")
+
+    if data.get("is_error") is True:
+        logging.error(f"System exception: claude reported an error: {data.get('subtype')}")
+        return None
+
+    answer = data.get("structured_output")
+    if not isinstance(answer, dict):
+        logging.error("System exception: structured_output is missing or not an object")
+        return None
+
+    verdict = answer.get("verdict")
+    issue_count = answer.get("issue_count")
+    report = answer.get("report")
+
+    if not isinstance(verdict, str):
+        logging.error("System exception: verdict is missing or not text")
+        return None
+    # True and False count as whole numbers in Python, so rule them out first.
+    if isinstance(issue_count, bool) or not isinstance(issue_count, int):
+        logging.error("System exception: issue_count is missing or not a whole number")
+        return None
+    if issue_count < 0:
+        logging.error(f"System exception: issue_count is negative: {issue_count}")
+        return None
+    if not isinstance(report, str):
+        logging.error("System exception: report is missing or not text")
+        return None
+
+    if verdict not in ("PASS", "FAIL"):
+        logging.error(f"System exception: verdict is not PASS or FAIL: {verdict}")
+        return None
+
+    # A verdict that contradicts its own issue count can't be trusted.
+    if (verdict == "PASS" and issue_count > 0) or (verdict == "FAIL" and issue_count == 0):
+        logging.error(
+            f"System exception: contradictory review ({verdict} with {issue_count} issues), "
+            "can't be trusted"
+        )
+        return None
+
+    return verdict, issue_count, report
 
 
 # Writes all reviews into one Markdown file and returns its path.
@@ -112,13 +183,20 @@ def write_report(results):
             )
             return report_path
 
-        report_file.write("| File | Verdict |\n| --- | --- |\n")
-        for file_name, verdict, report in results:
-            report_file.write(f"| {file_name} | {verdict} |\n")
-        for file_name, verdict, report in results:
+        report_file.write("| File | Verdict | Issues |\n| --- | --- | --- |\n")
+        for file_name, verdict, issue_count, report in results:
+            if issue_count is None:
+                issues_text = "-"
+            else:
+                issues_text = str(issue_count)
+            report_file.write(f"| {file_name} | {verdict} | {issues_text} |\n")
+        for file_name, verdict, issue_count, report in results:
             report_file.write(f"\n## {file_name}: {verdict}\n\n")
             if report is None:
-                report_file.write("The review could not run. Check reports/review_all.log.\n")
+                report_file.write(
+                    "No trusted review result: the review could not run or its output "
+                    "was invalid. Check reports/review_all.log.\n"
+                )
             else:
                 report_file.write(report + "\n")
 
@@ -151,15 +229,22 @@ def main():
     results = []
     for file_name in files:
         logging.info(f"Reviewing {file_name}")
-        report = review_file(file_name)
-        verdict = get_verdict(report)
-        logging.info(f"{file_name}: {verdict}")
-        results.append((file_name, verdict, report))
+        output = review_file(file_name)
+        parsed = None
+        if output is not None:
+            parsed = parse_review(output)
+        if parsed is None:
+            verdict, issue_count, report = "NOT RUN", None, None
+            logging.info(f"{file_name}: {verdict}")
+        else:
+            verdict, issue_count, report = parsed
+            logging.info(f"{file_name}: {verdict} ({issue_count} issues)")
+        results.append((file_name, verdict, issue_count, report))
 
-    # A review that could not run makes the whole run invalid (exit code 2),
-    # even if other files failed, because not everything was checked.
+    # A review that could not run, or can't be trusted, makes the whole run
+    # invalid (exit code 2), even if other files failed.
     not_run_count = 0
-    for file_name, verdict, report in results:
+    for file_name, verdict, issue_count, report in results:
         if verdict == "NOT RUN":
             not_run_count += 1
     if not_run_count > 0:
@@ -167,7 +252,7 @@ def main():
         finish(results, 2)
 
     # Exit code 1 tells a scheduler or pipeline that something needs attention.
-    for file_name, verdict, report in results:
+    for file_name, verdict, issue_count, report in results:
         if verdict != "PASS":
             finish(results, 1)
     finish(results, 0)

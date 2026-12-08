@@ -23,7 +23,7 @@ Code reviews often miss these rules. This project applies agentic AI to that pro
 | **`/rpa-review` skill** (`.claude/skills/rpa-review/`) | A 7-point RPA checklist. It reports each issue with severity, line number, why it matters and a suggested fix, then ends with a PASS or FAIL verdict. | Skills: reusable, on-demand workflows |
 | **`rpa-reviewer` subagent** (`.claude/agents/rpa-reviewer.md`) | Runs the same checklist in its own context, with read-only tools (Read, Grep, Glob), so it can report problems but never change code. | Subagents with restricted tool permissions |
 | **Delete-blocking hook** (`.claude/hooks/block_delete.py`) | Runs before every terminal command Claude tries to run, and blocks file-deleting commands (`rm`, `del`, `Remove-Item` and others) in both Bash and PowerShell. | Hooks: guardrails that code enforces, not just instructions |
-| **`review_all.py`** | Reviews every bot file without a chat window, writes one combined Markdown report and exits with code 1 if any file needs attention, so a scheduler or CI pipeline can act on the result. | Headless mode (`claude -p`) for automation |
+| **`review_all.py`** | Reviews every bot file without a chat window. Each review comes back as structured JSON (`verdict`, `issue_count`, `report`) checked against a schema, so the verdict is read from a field, not guessed from the report text. It writes one combined Markdown report with an issue count per file and exits with code 1 if any file needs attention, so a scheduler or CI pipeline can act on the result. | Headless mode (`claude -p`) with structured output for automation |
 | **`bad_example.py`** | Deliberately bad bot code, kept as a test fixture to prove the reviewer catches real problems. Its password is fake. | Testing an AI reviewer against a known answer |
 
 All data in this repo is fake.
@@ -65,13 +65,13 @@ python review_all.py
 python review_all.py <folder>
 ```
 
-With no folder named, it reviews `login_bot`. A folder name is read relative to the repo folder, so the command works from any directory. It writes a timestamped report to `reports/` and a run log to `reports/review_all.log`.
+With no folder named, it reviews `login_bot`. A folder name is read relative to the repo folder, so the command works from any directory. It writes a timestamped report to `reports/` and a run log to `reports/review_all.log`. The run log also records what each review cost.
 
 The exit code tells a scheduler or CI pipeline what happened:
 
 - **0**: every file passed.
 - **1**: at least one file needs attention.
-- **2**: the run is invalid. Either nothing was reviewed, because the folder is missing, can't be read or has no `.py` files (the report says NO FILES REVIEWED), or at least one file's review could not run, for example because `claude` is not installed or timed out (that file's verdict is NOT RUN, and the per-file report is still written). Code 2 wins over code 1, because a run that didn't check everything can't be trusted.
+- **2**: the run is invalid. Either nothing was reviewed, because the folder is missing, can't be read or has no `.py` files (the report says NO FILES REVIEWED), or at least one file's review could not run, for example because `claude` is not installed or timed out (that file's verdict is NOT RUN, and the per-file report is still written). A file is also marked NOT RUN when Claude's output can't be trusted: it isn't valid JSON, it reports an error, a field is missing or has the wrong type, or it contradicts itself (PASS with issues, or FAIL with 0 issues). Code 2 wins over code 1, because a run that didn't check everything can't be trusted.
 
 Because `bad_example.py` is meant to fail, a full run currently exits with 1.
 
@@ -95,8 +95,8 @@ A sample report from `review_all.py` is saved at **[docs/sample_review.md](docs/
 ## Known limitations
 
 - **`user.json` shape isn't validated.** The bot assumes the file maps names to whole numbers. Validating that is deferred, and it's recorded in `CLAUDE.md` so reviewers don't flag it.
-- **`get_verdict` in `review_all.py` searches the report text for the word "FAIL".** It works with the current report format, but a report that mentioned "FAIL" in passing would be misread. Asking Claude for structured JSON output (`--output-format json` with a defined verdict field) would be more robust.
-- ** The hook checks command words, not intent. A delete done another way, such as through a Python one-liner, wouldn't be caught. It's one layer of protection, alongside Claude Code's permission prompts, not a complete wall.
+- **The hook checks command words, not intent.** A delete done another way, such as through a Python one-liner, wouldn't be caught. It's one layer of protection, alongside Claude Code's permission prompts, not a complete wall.
+
 ## Author
 
 **Ashwini Bhat** · [LinkedIn](https://www.linkedin.com/in/ashwini-bhat-6811394)
