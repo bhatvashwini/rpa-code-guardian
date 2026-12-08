@@ -21,13 +21,13 @@ logging.basicConfig(
 
 # Reads user.json and returns it as a dictionary like {"Alice": 0, ...}.
 def load_users():
-    with open(USERS_FILE, "r") as file:
+    with open(USERS_FILE, "r", encoding="utf-8") as file:
         return json.load(file)
 
 
 # Writes the users dictionary back into user.json.
 def save_users(users):
-    with open(USERS_FILE, "w") as file:
+    with open(USERS_FILE, "w", encoding="utf-8") as file:
         json.dump(users, file, indent=4)
 
 
@@ -69,13 +69,19 @@ def run_login(name):
         # Either way the bot's setup is wrong, not the user's data.
         logging.error("System exception: user.json could not be read or saved")
 
+    except UnicodeDecodeError:
+        # System exception: user.json was saved in another encoding, not UTF-8,
+        # so its text can't be read. The file needs fixing, not the user's data.
+        logging.error("System exception: user.json is not valid UTF-8")
+
     except KeyError:
         # Business exception: the data is fine, but this user doesn't exist.
         logging.warning(f"Business exception: user '{name}' was not found")
 
 
 # Writes every user and their login count to the log, one line per user.
-# Returns the users dictionary, or an empty one if user.json can't be opened or is broken.
+# Returns the users dictionary, or an empty one if user.json can't be opened, is
+# broken JSON or isn't valid UTF-8.
 def list_users():
     logging.info("Listing all users and their login counts")
 
@@ -86,6 +92,10 @@ def list_users():
         # no permission, locked, disk problem) or its contents are broken JSON.
         # Either way the bot's setup is wrong, not the user's data.
         logging.error("System exception: user.json is missing or unreadable")
+        return {}
+    except UnicodeDecodeError:
+        # System exception: user.json was saved in another encoding, not UTF-8.
+        logging.error("System exception: user.json is not valid UTF-8")
         return {}
 
     for name, count in users.items():

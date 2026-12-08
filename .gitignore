@@ -8,3 +8,4 @@ reports/
 /user.json
 *.log
 CLAUDE.local.md
+.pytest_cache/

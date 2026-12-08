@@ -30,7 +30,12 @@ All data in this repo is fake.
 
 ## How to run
 
-**Prerequisites:** Python 3.14 (standard library only) and [Claude Code](https://claude.com/claude-code) installed and signed in.
+**Prerequisites:** Python 3.14 and [Claude Code](https://claude.com/claude-code) installed and signed in. The bot code uses the Python standard library only. The tests need pytest, a dev-only tool listed in `requirements-dev.txt`:
+
+```
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
 
 **1. Run the login bot**
 
